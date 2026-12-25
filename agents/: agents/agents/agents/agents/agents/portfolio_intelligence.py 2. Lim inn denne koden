@@ -1,0 +1,100 @@
+
+from datetime import datetime, timezone
+
+
+class PortfolioIntelligenceAgent:
+    def __init__(self):
+        self.name = "CYBER Portfolio Intelligence"
+
+    def analyze_portfolio(self, balance, equity, positions):
+        if not isinstance(positions, list):
+            return {
+                "status": "ERROR",
+                "message": "Positions must be a list"
+            }
+
+        try:
+            balance = float(balance)
+            equity = float(equity)
+        except (TypeError, ValueError):
+            return {
+                "status": "ERROR",
+                "message": "Balance and equity must be numbers"
+            }
+
+        if balance < 0 or equity < 0:
+            return {
+                "status": "ERROR",
+                "message": "Account values cannot be negative"
+            }
+
+        total_exposure = 0.0
+        total_unrealized_pnl = 0.0
+        exposure_by_symbol = {}
+        warnings = []
+
+        for position in positions:
+            try:
+                symbol = str(position["symbol"]).upper()
+                exposure = abs(float(position["exposure"]))
+                pnl = float(position.get("unrealized_pnl", 0))
+            except (KeyError, TypeError, ValueError):
+                warnings.append("Invalid position data detected")
+                continue
+
+            if exposure < 0:
+                warnings.append(f"Invalid exposure for {symbol}")
+                continue
+
+            total_exposure += exposure
+            total_unrealized_pnl += pnl
+            exposure_by_symbol[symbol] = (
+                exposure_by_symbol.get(symbol, 0) + exposure
+            )
+
+        concentration = {}
+
+        for symbol, exposure in exposure_by_symbol.items():
+            concentration[symbol] = round(
+                exposure / total_exposure * 100, 2
+            ) if total_exposure else 0
+
+        if equity > 0 and total_exposure > equity * 5:
+            warnings.append("High portfolio exposure detected")
+
+        if equity == 0 and total_exposure > 0:
+            warnings.append("Exposure exists while equity is zero")
+
+        return {
+            "agent": self.name,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "status": "ANALYZED",
+            "balance": balance,
+            "equity": equity,
+            "total_exposure": round(total_exposure, 2),
+            "unrealized_pnl": round(total_unrealized_pnl, 2),
+            "exposure_by_symbol": exposure_by_symbol,
+            "concentration_percent": concentration,
+            "risk_warnings": warnings,
+            "trade_executed": False,
+            "live_account_connected": False
+        }
+
+    def get_instructions(self):
+        return """
+        You are CYBER Portfolio Intelligence.
+
+        Analyze portfolio data supplied by the user or connected systems.
+        Identify concentration, exposure and risk warnings.
+        Distinguish verified data from estimates.
+        Never guarantee profits.
+        Never execute trades or transfer funds.
+        Request user approval before any proposed action.
+        """
+
+    def status(self):
+        return {
+            "agent": self.name,
+            "status": "READY",
+            "live_account_connected": False
+        }
