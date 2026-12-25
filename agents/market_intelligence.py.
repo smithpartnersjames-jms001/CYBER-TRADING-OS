@@ -1,0 +1,127 @@
+
+from dataclasses import dataclass, asdict
+from typing import Optional
+
+
+@dataclass
+class TradingSignal:
+    symbol: str
+    timeframe: str
+    direction: str
+    entry: Optional[float]
+    stop_loss: Optional[float]
+    take_profit: Optional[float]
+    risk_reward: Optional[float]
+    confidence: str
+    reasons: list
+    status: str = "ANALYSIS_ONLY"
+
+
+class TradingAgent:
+
+    def __init__(self):
+        self.name = "CYBER Trading Intelligence"
+        self.strategies = [
+            "Market Structure",
+            "Break of Structure (BOS)",
+            "Fair Value Gap (FVG)",
+            "Liquidity Sweep",
+            "EMA",
+            "RSI",
+            "Support and Resistance"
+        ]
+
+    def instructions(self):
+        return """
+        You are a professional market analyst.
+
+        Analyze:
+        1. Market structure
+        2. Break of Structure
+        3. Fair Value Gaps
+        4. Liquidity sweeps
+        5. EMA trends
+        6. RSI momentum
+        7. Support and resistance
+        8. Risk/reward
+
+        Never invent market prices.
+        Never guarantee profits.
+        Never execute trades without authorization.
+        """
+
+    def analyze(self, symbol, timeframe, market_data):
+
+        if not market_data:
+            return {
+                "status": "NO_DATA",
+                "message": "Live market data is required."
+            }
+
+        return {
+            "agent": self.name,
+            "symbol": symbol,
+            "timeframe": timeframe,
+            "strategies": self.strategies,
+            "market_data": market_data,
+            "status": "ANALYSIS_ONLY",
+            "trade_executed": False,
+            "message": (
+                "Market data received. "
+                "Technical analysis is ready."
+            )
+        }
+
+    def create_signal(
+        self,
+        symbol,
+        timeframe,
+        direction,
+        entry,
+        stop_loss,
+        take_profit,
+        reasons=None
+    ):
+
+        if direction not in ["BUY", "SELL", "WAIT"]:
+            raise ValueError("Invalid trading direction")
+
+        if direction == "WAIT":
+            return TradingSignal(
+                symbol, timeframe, direction,
+                None, None, None, None,
+                "N/A", reasons or []
+            )
+
+        if any(
+            value is None or value <= 0
+            for value in [entry, stop_loss, take_profit]
+        ):
+            raise ValueError("Prices must be positive")
+
+        if direction == "BUY":
+            if not stop_loss < entry < take_profit:
+                raise ValueError("Invalid BUY price levels")
+            risk = entry - stop_loss
+            reward = take_profit - entry
+
+        else:
+            if not take_profit < entry < stop_loss:
+                raise ValueError("Invalid SELL price levels")
+            risk = stop_loss - entry
+            reward = entry - take_profit
+
+        return TradingSignal(
+            symbol=symbol,
+            timeframe=timeframe,
+            direction=direction,
+            entry=entry,
+            stop_loss=stop_loss,
+            take_profit=take_profit,
+            risk_reward=round(reward / risk, 2),
+            confidence="UNVERIFIED",
+            reasons=reasons or []
+        )
+
+    def signal_to_dict(self, signal):
+        return asdict(signal)
