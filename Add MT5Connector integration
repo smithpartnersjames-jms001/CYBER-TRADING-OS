@@ -1,0 +1,78 @@
+
+import MetaTrader5 as mt5
+
+
+class MT5Connector:
+
+    def __init__(self):
+        self.connected = False
+
+    def connect(self, login=None, password=None, server=None):
+
+        if not mt5.initialize():
+            return {
+                "status": "ERROR",
+                "message": str(mt5.last_error())
+            }
+
+        if login and password and server:
+            success = mt5.login(
+                int(login),
+                password=password,
+                server=server
+            )
+
+            if not success:
+                mt5.shutdown()
+                return {
+                    "status": "ERROR",
+                    "message": str(mt5.last_error())
+                }
+
+        self.connected = True
+
+        return {
+            "status": "CONNECTED",
+            "account": self.get_account_info()
+        }
+
+    def get_account_info(self):
+        if not self.connected:
+            return None
+
+        account = mt5.account_info()
+
+        if account is None:
+            return None
+
+        return {
+            "balance": account.balance,
+            "equity": account.equity,
+            "margin": account.margin,
+            "profit": account.profit,
+            "currency": account.currency
+        }
+
+    def get_price(self, symbol="XAUUSD"):
+        if not self.connected:
+            return {"error": "MT5 not connected"}
+
+        if not mt5.symbol_select(symbol, True):
+            return {"error": "Symbol unavailable"}
+
+        tick = mt5.symbol_info_tick(symbol)
+
+        if tick is None:
+            return {"error": "Price unavailable"}
+
+        return {
+            "symbol": symbol,
+            "bid": tick.bid,
+            "ask": tick.ask,
+            "time": tick.time
+        }
+
+    def disconnect(self):
+        mt5.shutdown()
+        self.connected = False
+        return "MT5 disconnected"
