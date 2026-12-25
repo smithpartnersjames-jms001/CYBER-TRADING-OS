@@ -1,0 +1,91 @@
+import streamlit as st
+from datetime import datetime
+
+st.set_page_config(
+    page_title="AI Voice Command Center",
+    page_icon="🎙️",
+    layout="wide"
+)
+
+st.title("🎙️ AI VOICE COMMAND CENTER")
+st.caption("Voice interface for your trading AI agents")
+
+if "voice_history" not in st.session_state:
+    st.session_state.voice_history = []
+
+if "voice_language" not in st.session_state:
+    st.session_state.voice_language = "English"
+
+if "voice_agent" not in st.session_state:
+    st.session_state.voice_agent = "Master Commander"
+
+st.subheader("Communication settings")
+
+st.session_state.voice_agent = st.selectbox(
+    "Choose AI agent",
+    [
+        "Master Commander",
+        "Trading Agent",
+        "Risk Manager",
+        "Crypto Intelligence",
+        "Forex Intelligence",
+        "Market Intelligence"
+    ]
+)
+
+st.session_state.voice_language = st.selectbox(
+    "Language",
+    [
+        "English",
+        "Norwegian",
+        "German",
+        "Spanish",
+        "French",
+        "Arabic",
+        "Swedish",
+        "Danish"
+    ]
+)
+
+st.divider()
+
+st.subheader("Speak to your AI agent")
+
+st.info(
+    "Voice connection is not activated yet. "
+    "You can send written commands while the secure "
+    "voice connection is being implemented."
+)
+
+command = st.text_area(
+    "Your instruction",
+    placeholder="Example: Analyze EURUSD and explain the current market structure."
+)
+
+if st.button("Send command", type="primary"):
+    if command.strip():
+        st.session_state.voice_history.append({
+            "agent": st.session_state.voice_agent,
+            "language": st.session_state.voice_language,
+            "command": command.strip(),
+            "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        })
+
+        st.success("Command saved for the selected agent.")
+    else:
+        st.warning("Enter a command first.")
+
+st.divider()
+st.subheader("Command history")
+
+for item in reversed(st.session_state.voice_history):
+    with st.expander(
+        f"{item['agent']} — {item['time']}"
+    ):
+        st.write("Language:", item["language"])
+        st.write("Instruction:", item["command"])
+
+st.caption(
+    "Voice calls, microphone access and AI responses "
+    "require a separate realtime backend integration."
+)
